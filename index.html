@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="진로 책갈피">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#f3f7ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121830" media="(prefers-color-scheme: dark)">
 
@@ -460,6 +465,34 @@ mark{background:linear-gradient(transparent 38%,var(--mk) 38%);padding:0 2px;bor
 :root[data-theme="dark"] mark{background:linear-gradient(transparent 28%,var(--mk) 28%);color:#fff}
 /* 물어보기 화면: 앱 전체와 같은 글꼴(주아)로 통일 */
 .askta,.askta::placeholder,.askcard,.askcard p,.askcard small,.askcard .why,.asknote,.askquote,.askdiv,.askex button,.askbar button,.askmore,.askgo,.pop .popitem small{font-family:'Jua','Gowun Dodum',sans-serif;letter-spacing:-.01em}
+/* 태블릿·PC·애플 기기 최적화 (폰 화면은 그대로) */
+.dwrap,.dside1,.dmain,.dside2{display:contents}
+.ov{-webkit-backdrop-filter:blur(8px)}
+button,a,[role=button]{touch-action:manipulation}
+@media (hover:hover){button,a,[role=button],.card,.mini,.tile,.chip{cursor:pointer}}
+:focus-visible{outline:3px solid var(--bl);outline-offset:3px}
+.search input:focus-visible,.askta:focus-visible,.shta:focus-visible{outline:none}
+@media (min-width:760px){
+ main{--mw:760px}
+ main[data-view=list],main[data-view=saved]{--mw:980px}
+ .hamb{right:calc((100% - min(100%,var(--mw)))/2 + 12px)}
+ main[data-view=saved]{max-width:980px;display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+ main[data-view=saved]>*{grid-column:1/-1}
+ main[data-view=saved]>.card{grid-column:auto;margin:14px 0}
+ .hscroll{flex-wrap:wrap;overflow:visible}
+}
+@media (min-width:900px){
+ main[data-view=detail]{max-width:1040px;--mw:1040px}
+ .dwrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto 1fr;column-gap:36px;align-items:start}
+ .dside1,.dmain,.dside2{display:block}
+ .dside1{grid-column:1;grid-row:1}
+ .dside2{grid-column:1;grid-row:2}
+ .dmain{grid-column:2;grid-row:1/span 2}
+ .dmain>.box:first-child{margin-top:0}
+}
+@media (min-width:1100px){
+ main[data-view=list],main[data-view=saved]{max-width:1140px;--mw:1140px}
+}
 </style>
 </head>
 <body>
@@ -884,12 +917,12 @@ function shareSheet(title,text,heading){
   if(ok){toast('📋','복사했어요');return true}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>toast('📋','복사했어요')).catch(manual);else manual();return false};
  const link=(label,href)=>h('a',{class:'btn',href,target:'_blank',rel:'noopener'},label);
- const apps=[link('문자','sms:?&body='+enc)];
+ const apps=mobile?[link('문자','sms:?&body='+enc)]:[];
  if(mobile)apps.push(h('button',{class:'btn',onclick:()=>{doCopy();setTimeout(()=>{location.href='kakaotalk://launch'},350)}},'카카오톡'));
  apps.push(link('라인','https://line.me/R/msg/text/?'+enc),link('텔레그램','https://t.me/share/url?url=%20&text='+enc));
  document.body.append(h('div',{class:'shov',onclick:e=>{if(e.target===e.currentTarget)closeSheet()}},
   h('div',{class:'shbox',role:'dialog','aria-label':'메신저로 공유'},h('b',{},heading||'메신저로 공유하기'),
-   h('p',{class:'note'},'이 화면에서는 폰 공유창을 열 수 없어요. 크롬이나 삼성 인터넷에서 파일을 직접 열면 공유창이 떠요. 지금은 아래에서 앱을 골라 보내 주세요. 카카오톡은 내용이 복사된 뒤 앱이 열리니 붙여 넣어 주세요.'),
+   h('p',{class:'note'},mobile?'이 화면에서는 폰 공유창을 열 수 없어요. 크롬이나 삼성 인터넷에서 파일을 직접 열면 공유창이 떠요. 지금은 아래에서 앱을 골라 보내 주세요. 카카오톡은 내용이 복사된 뒤 앱이 열리니 붙여 넣어 주세요.':'이 기기에서는 공유창을 열 수 없어요. 복사해서 붙여 넣거나 아래에서 앱을 골라 보내 주세요.'),
    h('div',{class:'shapps'},...apps),ta,
    h('div',{class:'shrow'},h('button',{class:'btn fill',onclick:doCopy},'복사하기'),h('button',{class:'btn',onclick:closeSheet},'닫기')))))}
 function shareIcon(fn){
@@ -908,7 +941,7 @@ function saved(){
  const fieldRow=h("div",{class:"hscroll",role:"group","aria-label":"진로 필터"},h("span",{class:"note"},"진로"),...["전체",...present].map(k=>h("button",{class:"chip","aria-pressed":S.sField===k,onclick:()=>{S.sField=k;render()}},(FIELDS[k]?FIELDS[k].i+" ":"")+k+(k==="전체"?"":" "+all.filter(b=>b.f.includes(k)).length))));
  return [h("div",{class:"top"},h("button",{class:"back",onclick:()=>go({view:"home"})},"← 처음으로"),h("b",{},"읽고 싶은 책"),...(all.length?[shareIcon(shareSaved)]:[])),
   h("h2",{style:"margin-top:14px"},"⭐ 저장한 책 "+bs.length+"권"),
-  ...(all.length?[sortRow,fieldRow,h("button",{class:"btn fill shbtn",onclick:shareSaved},"이 목록 공유하기")]:[]),
+  ...(all.length?[sortRow,fieldRow]:[]),
   ...(cards.length?cards:[h("div",{class:"box",style:"text-align:center"},h("p",{style:"margin:0"},"아직 저장한 책이 없어요."),h("p",{class:"note"},"책 목록에서 표지의 ☆ 버튼을 누르면 여기에 모여요."),h("button",{class:"btn fill",onclick:()=>go({view:"list",fields:[],q:"",page:1})},"책 둘러보기"))]),
   footer()]}
 function extLinks(b){
@@ -998,18 +1031,22 @@ function detail(){
  const tile=(href,ic,t)=>h('a',{class:'tile',href,target:'_blank',rel:'noopener'},h('span',{},ic),h('b',{},t));
  const star=h('button',{class:'tile'+(on?' on':''),onclick:()=>{if(on)stars=stars.filter(x=>x!==b.id);else{stars=[...stars,b.id];stats[b.id]=stats[b.id]||{v:0,s:0};stats[b.id].s++;save('stats2',stats)}save('stars2',stars);render()}},h('span',{},on?'★':'☆'),h('b',{},on?'저장됨':'읽고 싶어요'));
  return [h('div',{class:'top'},h('button',{class:'back',onclick:()=>go({view:S.back==='saved'?'saved':'list'})},S.back==='saved'?'← 읽고 싶은 책':'← 목록으로'),shareIcon(()=>shareBook(b))),
+  h('div',{class:'dwrap'},h('div',{class:'dside1'},
   h('div',{class:'dhero'},coverS(b),h('div',{},h('h1',{},b.t),h('p',{class:'note'},b.a+' · '+b.y+'년 출간'))),
    h('div',{class:'statgrid'},
     h('div',{class:'stat'},h('small',{},'난이도'),h('b',{class:'stars'},starStr(b.lv)),h('em',{},String(b.lv))),
     h('div',{class:'stat'},h('small',{},'분량'),h('b',{},String(b.s)),h('em',{},SZ[b.s][1])),
     h('div',{class:'stat'},h('small',{},'완독'),h('b',{},'약 '+SZ[b.s][2]+'일'),h('em',{},'걸려요'))),
+  ),h('div',{class:'dmain'},
   h('div',{class:'box'},h('h3',{},'📝 한 줄 요약'),h('p',{style:'margin:0'},marked(b.sum))),
   h('div',{class:'box'},h('h3',{},'🌟 이 책을 읽으면 좋은 점'),lis(gain)),
   h('div',{class:'box'},h('h3',{},'👋 이런 친구에게 추천'),lis(who)),
   h('div',{class:'box'},h('h3',{},'🎯 이런 진로에 도움이 돼요'),h('div',{class:'meta'},b.f.map(f=>h('button',{class:'chip',onclick:()=>go({view:'list',fields:[f],q:'',page:1})},FIELDS[f].i+' '+f)))),
+  ),h('div',{class:'dside2'},
   h('button',{class:'decide',onclick:()=>decide(b)},'✨ 결정하기!'),
   h('div',{class:'tiles'},star,tile(LIB,'📚','지산고 도서관'),tile('https://www.nl.go.kr/NL/contents/search.do?pageNum=1&pageSize=30&srchTarget=total&kwd='+encodeURIComponent(b.t),'🏛️','다른 도서관'),tile('https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord='+encodeURIComponent(b.t),'🔎','절판 확인')),
   h('p',{class:'note',style:'text-align:center'},'도서관 검색 페이지에서 책 제목을 직접 입력해 주세요. 분량과 난이도는 대략적인 기준이에요.'),
+  )),
   similar.length>0&&h('section',{class:'simil'},h('h2',{},'📚 비슷한 책'),h('div',{class:'hrow'},...similar.map(x=>h('button',{class:'mini',onclick:()=>{stats[x.id]=stats[x.id]||{v:0,s:0};stats[x.id].v++;save('stats2',stats);go({cur:x.id})}},coverS(x),h('b',{},x.t),h('small',{},x.a))))),
   footer()]}
 function detailOld(){
